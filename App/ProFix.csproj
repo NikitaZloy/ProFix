@@ -1,0 +1,84 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>ProFix</AssemblyName>
+    <RootNamespace>NetFix</RootNamespace>
+    <Platforms>x64</Platforms>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationIcon>Assets\ProFix.ico</ApplicationIcon>
+    <RollForward>LatestMajor</RollForward>
+    <Version>1.0.0</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
+    <Copyright>© 2024-2026 rupleide</Copyright>
+    <Product>ProFix by nikita zloy</Product>
+    <Description>ProFix — Zapret, прокси Telegram и Codex</Description>
+    <License>GPL-3.0-only</License>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="Backup_18.03.2026_ 0-05\**" />
+    <Page Remove="Backup_18.03.2026_ 0-05\**" />
+    <None Remove="Backup_18.03.2026_ 0-05\**" />
+    <EmbeddedResource Remove="Backup_18.03.2026_ 0-05\**" />
+    <Compile Remove="Tools\**" />
+    <Compile Remove="Views\UpdateWindow.xaml.cs" />
+    <Page Remove="Views\UpdateWindow.xaml" />
+    <AssemblyMetadata Include="ProFixRepository" Value="$(ProFixRepository)" />
+    <Page Remove="Tools\**" />
+    <None Remove="Tools\**" />
+    <EmbeddedResource Remove="Tools\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Remove="Assets\noise.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\noise.png" />
+    <Resource Include="Assets\ProFix.png" />
+    <Resource Include="Assets\Fonts\*.ttf" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="Tracks\**\*.*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Include="Assets\Screenshots\hd_phototv.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <Resource Include="Assets\Screenshots\hd_phototv.png" />
+    
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="DiscordRichPresence" Version="1.6.1.70" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\Fallback\zapret-fallback.zip" Condition="Exists('Assets\Fallback\zapret-fallback.zip')" />
+    <EmbeddedResource Include="Assets\Fallback\zapret2-fallback.zip" Condition="Exists('Assets\Fallback\zapret2-fallback.zip')" />
+    <EmbeddedResource Include="Assets\Fallback\tgwsproxy-fallback.exe" Condition="Exists('Assets\Fallback\tgwsproxy-fallback.exe')" />
+    <EmbeddedResource Include="Assets\Sounds\SndSine\*.wav" LogicalName="NetFix.Sounds.SndSine.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Assets\Sounds\SndPiano\*.wav" LogicalName="NetFix.Sounds.SndPiano.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Assets\Sounds\SndIndustrial\*.wav" LogicalName="NetFix.Sounds.SndIndustrial.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Assets\Sounds\Kenney\*.wav" LogicalName="NetFix.Sounds.Kenney.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Assets\Sounds\UiMinimal\*.wav" LogicalName="NetFix.Sounds.UiMinimal.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Assets\Sounds\UiSoft\*.wav" LogicalName="NetFix.Sounds.UiSoft.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Assets\Sounds\UiGlass\*.wav" LogicalName="NetFix.Sounds.UiGlass.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Assets\Fallback\metadata.json" Condition="Exists('Assets\Fallback\metadata.json')" />
+  </ItemGroup>
+  <Target Name="CheckFallbackReserves" BeforeTargets="Build" Condition="'$(Configuration)' == 'Release' and '$(SkipFallbackCheck)' != 'true'">
+    <Error Condition="!Exists('Assets\Fallback\zapret-fallback.zip')" Text="Нет встроенного резерва Assets\Fallback\zapret-fallback.zip: без него NetFix не установит Zapret 1 без GitHub. Собрать без резерва: -p:SkipFallbackCheck=true" />
+    <Error Condition="!Exists('Assets\Fallback\zapret2-fallback.zip')" Text="Нет встроенного резерва Assets\Fallback\zapret2-fallback.zip: без него NetFix не установит Zapret 2 без GitHub. Собрать без резерва: -p:SkipFallbackCheck=true" />
+    <Error Condition="!Exists('Assets\Fallback\tgwsproxy-fallback.exe')" Text="Нет встроенного резерва Assets\Fallback\tgwsproxy-fallback.exe: без него NetFix не установит TgWsProxy без GitHub. Собрать без резерва: -p:SkipFallbackCheck=true" />
+  </Target>
+</Project>

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#acebff"/>
+      <stop offset=".36" stop-color="#5087ae"/>
+      <stop offset=".66" stop-color="#34436e"/>
+      <stop offset="1" stop-color="#9c87d6"/>
+    </linearGradient>
+    <linearGradient id="tile" x1="0" y1="0" x2=".82" y2="1">
+      <stop offset="0" stop-color="#223e5b"/>
+      <stop offset=".43" stop-color="#112339"/>
+      <stop offset="1" stop-color="#272341"/>
+    </linearGradient>
+    <linearGradient id="ice" x1=".26" y1="0" x2=".69" y2="1">
+      <stop offset="0" stop-color="#c5fbff"/>
+      <stop offset=".28" stop-color="#71e7ff"/>
+      <stop offset=".59" stop-color="#71bbff"/>
+      <stop offset="1" stop-color="#ba96ff"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#rim)" d="M64 5 C90 5 103 5 113 15 C123 25 123 38 123 64 C123 90 123 103 113 113 C103 123 90 123 64 123 C38 123 25 123 15 113 C5 103 5 90 5 64 C5 38 5 25 15 15 C25 5 38 5 64 5 Z"/>
+  <path fill="url(#tile)" d="M64 7 C90 7 102 7 111.5 16.5 C121 26 121 38 121 64 C121 90 121 102 111.5 111.5 C102 121 90 121 64 121 C38 121 26 121 16.5 111.5 C7 102 7 90 7 64 C7 38 7 26 16.5 16.5 C26 7 38 7 64 7 Z"/>
+  <path fill="url(#ice)" fill-rule="evenodd" d="M46 27 H73 C90 27 101 37 100 52 C99 68 87 79 69 79 H56 L51 88 H59 L29 102 L40 69 H45 L55 42 H40 Z M70 42 L61 65 H70 C79 65 85 60 85 53 C85 46 80 42 73 42 Z"/>
+</svg>

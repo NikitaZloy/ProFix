@@ -1,0 +1,95 @@
+<UserControl x:Class="NetFix.Controls.ServiceDashboard"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:NetFix.Controls"
+             FontFamily="{DynamicResource FontText}" Foreground="{DynamicResource BrushTextPrimary}">
+    <UserControl.Resources>
+        <Style x:Key="DashboardCard" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource BrushSurface}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BrushBorder}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="15"/>
+        </Style>
+        <Style x:Key="DashboardCaption" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Foreground" Value="{DynamicResource BrushTextSecondary}"/>
+        </Style>
+    </UserControl.Resources>
+    <Grid>
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+        <DockPanel LastChildFill="True" Margin="4,0,0,10">
+            <Button x:Name="RefreshButton" DockPanel.Dock="Right" Style="{DynamicResource PillButton}"
+                    Height="32" Padding="12,0" Click="RefreshClick" WindowChrome.IsHitTestVisibleInChrome="True"
+                    Content="Проверить сервисы" VerticalAlignment="Center"/>
+            <StackPanel>
+                <TextBlock Text="Состояние сервисов" FontSize="18" FontWeight="SemiBold"/>
+                <TextBlock x:Name="LastCheck" Style="{StaticResource DashboardCaption}" Margin="0,3,7,0" TextWrapping="Wrap" Text="Ожидает проверки"/>
+            </StackPanel>
+        </DockPanel>
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="1.58*"/><ColumnDefinition Width="12"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <ItemsControl x:Name="Cards" Margin="-4">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2" Rows="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate><DataTemplate>
+                    <Border Background="{Binding PanelFill}" BorderBrush="{Binding PanelEdge}" BorderThickness="1"
+                            CornerRadius="15" Margin="4" Padding="11,9" MinHeight="128">
+                        <Grid>
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                            <StackPanel Orientation="Horizontal">
+                                <Border Background="{Binding IconFill}" Width="25" Height="25" CornerRadius="7">
+                                    <Path Data="{Binding Icon}" Stroke="{Binding IconColor}" StrokeThickness="1.6"
+                                          Width="13" Height="13" Stretch="Uniform" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                </Border>
+                                <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="Bold" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <StackPanel Grid.Row="1" VerticalAlignment="Center" Margin="0,6">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="13"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                    <Ellipse Width="6" Height="6" Fill="{Binding StatusColor}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,6,0,0"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding Status}" Foreground="{Binding StatusColor}" FontSize="12.5" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                </Grid>
+                                <TextBlock Text="{Binding Note}" Style="{StaticResource DashboardCaption}" FontSize="11.5" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <Grid Grid.Row="2" Margin="0,2,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding Route}" Style="{StaticResource DashboardCaption}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Route}"/>
+                                <TextBlock Grid.Column="1" Text="{Binding Latency}" FontFamily="{DynamicResource FontMono}" FontSize="11" Margin="4,0,0,0"/>
+                            </Grid>
+                        </Grid>
+                    </Border>
+                </DataTemplate></ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Border Grid.Column="2" Style="{StaticResource DashboardCard}" Padding="12,10" MinHeight="256">
+                <Grid>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="Пинг и потери" FontSize="14" FontWeight="Bold"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                            <TextBlock x:Name="CurrentPing" Text="—" FontFamily="{DynamicResource FontMono}" FontSize="27" FontWeight="SemiBold"/>
+                            <TextBlock Text="мс" Style="{StaticResource DashboardCaption}" VerticalAlignment="Bottom" Margin="5,0,0,5"/>
+                        </StackPanel>
+                        <TextBlock Text="ICMP до 1.1.1.1 · последняя минута" Style="{StaticResource DashboardCaption}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <local:LivePingChart x:Name="PingChart" Grid.Row="1" Margin="0,6,0,6" MinHeight="126"
+                                         ToolTip="Разрыв линии и пунктир отмечают отсутствие ответа на ICMP-запрос."/>
+                    <Border Grid.Row="2" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource BrushBorder}" Padding="0,6,0,0">
+                        <UniformGrid Rows="1">
+                            <StackPanel>
+                                <TextBlock Text="Минимум" Style="{StaticResource DashboardCaption}"/>
+                                <TextBlock x:Name="MinPing" Text="—" FontSize="13" FontWeight="SemiBold"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="Пик" Style="{StaticResource DashboardCaption}"/>
+                                <TextBlock x:Name="MaxPing" Text="—" FontSize="13" FontWeight="SemiBold"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="Потери" Style="{StaticResource DashboardCaption}"/>
+                                <TextBlock x:Name="Loss" Text="—" FontSize="13" FontWeight="SemiBold"/>
+                            </StackPanel>
+                        </UniformGrid>
+                    </Border>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

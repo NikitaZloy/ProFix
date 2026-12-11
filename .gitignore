@@ -1,0 +1,23 @@
+**/bin/
+**/obj/
+**/data/
+**/.vs/
+dist/
+*.pdb
+*.user
+*.suo
+*.log
+*.lnk
+*.bak
+*.tmp
+*.pfx
+*.pem
+*.key
+*.dpapi
+*.sig
+*_wpftmp.csproj
+.env*
+**/xray-local.json
+**/settings.json
+**/engine/zapret/
+**/general (T2 4G).bat

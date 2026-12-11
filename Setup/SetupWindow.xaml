@@ -1,0 +1,181 @@
+<Window x:Class="ProFix.Setup.SetupWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:ProFix.Setup"
+    Title="Установка ProFix" Width="792" Height="462" ResizeMode="NoResize"
+    WindowStyle="None" AllowsTransparency="True" Background="Transparent" WindowStartupLocation="CenterScreen"
+    FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14" Foreground="#F3F6FF"
+    UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal" TextOptions.TextRenderingMode="Grayscale">
+    <Window.Resources>
+        <FontFamily x:Key="Display">pack://application:,,,/Fonts/#Unbounded</FontFamily>
+        <FontFamily x:Key="BrandFace">pack://application:,,,/Fonts/#Racing Sans One</FontFamily>
+        <!-- Focus adorners are shown for keyboard navigation only. -->
+        <Style x:Key="ButtonFocus" TargetType="Control">
+            <Setter Property="Template">
+                <Setter.Value><ControlTemplate TargetType="Control">
+                    <Border Margin="-3" CornerRadius="15" BorderThickness="1.5" BorderBrush="#90C4ED"
+                            UseLayoutRounding="False" SnapsToDevicePixels="False" IsHitTestVisible="False"/>
+                </ControlTemplate></Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="CheckFocus" TargetType="Control">
+            <Setter Property="Template">
+                <Setter.Value><ControlTemplate TargetType="Control">
+                    <Border Width="27" Height="27" Margin="-3,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"
+                            CornerRadius="9" BorderThickness="1.5" BorderBrush="#90C4ED"
+                            UseLayoutRounding="False" SnapsToDevicePixels="False" IsHitTestVisible="False"/>
+                </ControlTemplate></Setter.Value>
+            </Setter>
+        </Style>
+        <LinearGradientBrush x:Key="Ice" StartPoint="0,0" EndPoint="1,0.65">
+            <GradientStop Color="#87E6FC" Offset="0"/>
+            <GradientStop Color="#93C3FF" Offset=".55"/>
+            <GradientStop Color="#BEA7FF" Offset="1"/>
+        </LinearGradientBrush>
+        <Style TargetType="Button">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource ButtonFocus}"/>
+            <Setter Property="Background" Value="#283750"/>
+            <Setter Property="Foreground" Value="#F0F5FF"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Padding" Value="14,0"/>
+            <Setter Property="BorderBrush" Value="#506888"/>
+            <Setter Property="Template">
+                <Setter.Value><ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Border x:Name="Plate" Background="{TemplateBinding Background}" CornerRadius="12"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
+                                UseLayoutRounding="False" SnapsToDevicePixels="False"/>
+                        <Border x:Name="Light" Background="#B1DCFF" Opacity="0" CornerRadius="12" IsHitTestVisible="False"/>
+                        <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Light" Property="Opacity" Value=".13"/></Trigger>
+                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="Light" Property="Opacity" Value=".23"/></Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Plate" Property="Opacity" Value=".55"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate></Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="CheckBox">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource CheckFocus}"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="#E1E9FA"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="Medium"/>
+            <Setter Property="Template">
+                <Setter.Value><ControlTemplate TargetType="CheckBox">
+                    <StackPanel Orientation="Horizontal" Background="Transparent" Height="36">
+                        <Border x:Name="Box" Width="21" Height="21" CornerRadius="6.5" BorderThickness="1" Background="#111E33" BorderBrush="#5E7293" UseLayoutRounding="False" SnapsToDevicePixels="False">
+                            <Path x:Name="Mark" Visibility="Hidden" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                Data="M 0,5 L 4,9 12,0.7" Stroke="#102039" StrokeThickness="2.25"
+                                StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" UseLayoutRounding="False" SnapsToDevicePixels="False"/>
+                        </Border>
+                        <ContentPresenter Margin="12,0,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Box" Property="Background" Value="{StaticResource Ice}"/>
+                            <Setter TargetName="Box" Property="BorderThickness" Value="0"/>
+                            <Setter TargetName="Mark" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="Foreground" Value="#AEE6FF"/>
+                            <Setter TargetName="Box" Property="BorderBrush" Value="#98BFE6"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="Box" Property="Opacity" Value=".76"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate></Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+    <Grid x:Name="Surface" RenderOptions.EdgeMode="Unspecified">
+        <Border CornerRadius="25" Padding="1.75" UseLayoutRounding="False" SnapsToDevicePixels="False">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#8CDEED" Offset="0"/><GradientStop Color="#50789D" Offset=".37"/>
+                    <GradientStop Color="#646899" Offset=".7"/><GradientStop Color="#AF99E1" Offset="1"/>
+                </LinearGradientBrush>
+            </Border.Background>
+            <Border Background="#121C2F" CornerRadius="23.25"/>
+        </Border>
+        <Grid Margin="12">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="278"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Grid MouseLeftButtonDown="DragWindow" Background="Transparent">
+                    <local:WinterScene x:Name="Winter" IsHitTestVisible="False"/>
+                    <Image Source="ProFix.png" Width="108" Height="108" RenderOptions.BitmapScalingMode="HighQuality"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,102"/>
+                    <TextBlock x:Name="BrandTitle" Text="ProFix" HorizontalAlignment="Center" VerticalAlignment="Center"
+                               FontFamily="{StaticResource BrandFace}" FontSize="42" Foreground="White" Margin="0,70,0,0"/>
+                    <TextBlock Text="by nikita zloy" HorizontalAlignment="Center" VerticalAlignment="Center"
+                               FontFamily="Segoe UI" Foreground="#DBE9FF" FontStyle="Italic" FontSize="15" Margin="0,142,0,0"/>
+                    <Border HorizontalAlignment="Center" VerticalAlignment="Bottom" CornerRadius="11" Margin="0,0,0,17" Background="#CF111B32" Padding="12,3" BorderBrush="#6898BDDC" BorderThickness="1">
+                        <TextBlock x:Name="VersionLabel" FontSize="12" FontWeight="SemiBold" Foreground="#DEEDFF"/>
+                    </Border>
+                </Grid>
+                <Grid Grid.Column="1">
+                    <Grid Height="50" VerticalAlignment="Top" Background="Transparent" MouseLeftButtonDown="DragWindow">
+                        <StackPanel HorizontalAlignment="Left" VerticalAlignment="Center" Orientation="Horizontal" Margin="31,0,0,0">
+                            <Path Data="M8,0 V16 M1.07,4 L14.93,12 M1.07,12 L14.93,4 M5.4,1.8 L8,4 10.6,1.8 M5.4,14.2 L8,12 10.6,14.2 M1.5,7 L4.6,6 4.1,2.7 M11.9,13.3 L11.4,10 14.5,9 M1.5,9 L4.6,10 4.1,13.3 M11.9,2.7 L11.4,6 14.5,7" Stroke="#91DCF8" StrokeThickness="1.35" StrokeLineJoin="Round" VerticalAlignment="Center"/>
+                            <TextBlock Text="Установка ProFix" Margin="9,0,0,0" FontSize="13" FontWeight="SemiBold" Foreground="#AECAE4"/>
+                        </StackPanel>
+                    </Grid>
+                    <Button x:Name="CloseButton" Background="Transparent" BorderBrush="Transparent" Width="33" Height="33" Padding="0" Margin="0,2,2,0"
+                        VerticalAlignment="Top" HorizontalAlignment="Right" AutomationProperties.Name="Закрыть" Click="CloseClick" IsCancel="True">
+                        <Path Data="M0,0 L10,10 M10,0 L0,10" Stroke="#C5D2E8" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                    </Button>
+                    <Grid Margin="31,67,30,23">
+                        <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                        <StackPanel>
+                            <TextBlock x:Name="Headline" Text="Готов к установке" FontFamily="{StaticResource Display}" FontSize="24"/>
+                            <TextBlock x:Name="Intro" Text="Zapret  ·  Прокси Telegram  ·  Codex" Foreground="#ABBED9" Margin="0,8,0,0" FontSize="15"/>
+                            <TextBlock x:Name="InstalledFolder" Visibility="Collapsed" TextWrapping="Wrap" Foreground="#DDEAFF" Margin="0,8,0,0"/>
+                            <StackPanel x:Name="Options" Margin="0,27,0,0">
+                                <TextBlock Text="Папка установки" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                                <Grid Height="44">
+                                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <Border CornerRadius="12" BorderThickness="1" Background="#0D1729" SnapsToDevicePixels="False">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="BorderBrush" Value="#506888"/>
+                                                <Style.Triggers><Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter Property="BorderBrush" Value="#779DC2"/></Trigger></Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <DockPanel Margin="12,0,8,0">
+                                            <Path Data="M1,4 Q1,2 3,2 H7 L10,5 H17 Q19,5 19,7 V15 Q19,17 17,17 H3 Q1,17 1,15 Z M1,8 H19"
+                                                  Stroke="#99BBE3" StrokeThickness="1.5" StrokeLineJoin="Round" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                            <TextBox x:Name="Destination" AutomationProperties.Name="Папка установки" Foreground="#E9F1FF" Background="Transparent"
+                                                Padding="0" BorderThickness="0" CaretBrush="#A8E3FF" VerticalContentAlignment="Center" FontSize="13.5"
+                                                SelectionBrush="#42618E" SelectionTextBrush="White" SelectionOpacity="1" FocusVisualStyle="{x:Null}"
+                                                ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}">
+                                                <TextBox.Template>
+                                                    <ControlTemplate TargetType="TextBox">
+                                                        <Border Background="{TemplateBinding Background}">
+                                                            <ScrollViewer x:Name="PART_ContentHost" Focusable="False" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden"/>
+                                                        </Border>
+                                                    </ControlTemplate>
+                                                </TextBox.Template>
+                                            </TextBox>
+                                        </DockPanel>
+                                    </Border>
+                                    <Button x:Name="BrowseButton" Grid.Column="1" Content="Обзор" Padding="15,0" Margin="9,0,0,0" Click="ChooseDestination"/>
+                                </Grid>
+                                <CheckBox x:Name="DesktopShortcut" Content="Ярлык на рабочем столе" IsChecked="True" Margin="0,14,0,0"/>
+                                <CheckBox x:Name="StartShortcut" Content="Ярлык в меню «Пуск»" IsChecked="True"/>
+                            </StackPanel>
+                            <ProgressBar x:Name="Progress" Height="8" Margin="0,30,0,0" Visibility="Collapsed" Foreground="{StaticResource Ice}" Background="#253650" BorderThickness="0">
+                                <ProgressBar.Template><ControlTemplate TargetType="ProgressBar">
+                                    <Grid><Border x:Name="PART_Track" CornerRadius="4" Background="{TemplateBinding Background}"/>
+                                        <Border x:Name="PART_Indicator" CornerRadius="4" Background="{TemplateBinding Foreground}" HorizontalAlignment="Left"/></Grid>
+                                </ControlTemplate></ProgressBar.Template>
+                            </ProgressBar>
+                            <TextBlock x:Name="Status" Foreground="#C3D7F1" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,0" MaxHeight="54" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}"/>
+                        </StackPanel>
+                        <Button Grid.Row="1" x:Name="InstallButton" Content="Установить" Background="{StaticResource Ice}" BorderBrush="#72C7E9FF"
+                            Foreground="#11213B" Height="47" FontSize="16" IsDefault="True" Click="InstallClick"/>
+                    </Grid>
+                </Grid>
+        </Grid>
+    </Grid>
+</Window>
