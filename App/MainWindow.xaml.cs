@@ -479,6 +479,7 @@ public partial class MainWindow : Window
 
         }
         InitNetworkMonitor();
+        if (_settings.YouTubeBrowserEnabled) _ = StartYoutubeBrowserAsync(remember: false);
         _ = Task.Run(ReleaseInstaller.Cleanup);
         if (_settings.AutoUpdates && UpdateService.Configured) _ = CheckProFixReleaseAsync();
 

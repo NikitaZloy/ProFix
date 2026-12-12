@@ -41,6 +41,7 @@ try {
     [IO.File]::WriteAllLines((Join-Path $stage 'Uninstall-ProFix.cmd'), [IO.File]::ReadAllLines((Join-Path $PSScriptRoot 'Uninstall-ProFix.cmd')), [Text.Encoding]::ASCII)
     [IO.File]::WriteAllText((Join-Path $stage 'Uninstall-ProFix.ps1'), [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Uninstall-ProFix.ps1')), [Text.UTF8Encoding]::new($true))
 
+    $spotifyDomains = Get-Content -LiteralPath (Join-Path $root 'App/Assets/Spotify/zapret-domains.txt')
     foreach ($generation in @(1, 2)) {
         $source = if ($generation -eq 1) { 'zapret-fallback.zip' } else { 'zapret2-fallback.zip' }
         $temporary = Join-Path $obj ('zapret-' + [Guid]::NewGuid().ToString('N'))
@@ -50,6 +51,12 @@ try {
             if (!$strategyRoot) { throw "No service.bat in $source" }
             $target = if ($generation -eq 1) { 'data/zapret' } else { 'data/zapret/v2' }
             Copy-PayloadTree $strategyRoot $target
+            $userList = Join-Path $stage "$target/lists/list-general-user.txt"
+            $existing = if (Test-Path -LiteralPath $userList) { Get-Content -LiteralPath $userList }
+            $missing = @($spotifyDomains | Where-Object { $_ -notin $existing })
+            if ($missing.Count) {
+                Add-Content -LiteralPath $userList -Value (@('', '# ProFix: Spotify') + $missing) -Encoding utf8
+            }
         } finally {
             if ((Test-Path -LiteralPath $temporary) -and (Resolve-Path -LiteralPath $temporary).Path.StartsWith($obj + '\')) {
                 Remove-Item -LiteralPath $temporary -Recurse -Force

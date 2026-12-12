@@ -1,9 +1,12 @@
 using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
+using System.Runtime.InteropServices;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Win32;
+using Microsoft.Win32.SafeHandles;
 
 namespace ProFix.Setup;
 
@@ -16,6 +19,14 @@ internal static class InstallerEngine
     private const string Marker = ".profix-install";
     private const string XrayConfig = "engine/xray/xray-local.json";
     private const string RegistryKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\ProFix";
+    private const uint QueryLimitedInformation = 0x1000;
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern SafeProcessHandle OpenProcess(uint access, bool inheritHandle, int processId);
+
+    [DllImport("kernel32.dll", EntryPoint = "QueryFullProcessImageNameW", CharSet = CharSet.Unicode, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool QueryFullProcessImageName(SafeProcessHandle process, uint flags, StringBuilder path, ref int length);
     internal static string DefaultDestination => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "ProFix");
 
     internal static string VerifyPayload()
@@ -24,7 +35,7 @@ internal static class InstallerEngine
         var files = payload.Entries.Where(entry => entry.Name.Length > 0).ToArray();
         string[] required = ["ProFix.exe", "LICENSE", "NOTICE", "engine/xray/xraycore.exe",
             "engine/telegram/TgWsProxy.exe", "data/zapret/bin/winws.exe", "data/zapret/v2/bin/winws2.exe",
-            "data/zapret/v2/general.bat", "engine/Launch-Personal-Codex.cmd", "engine/Open-Codex-Desktop-via-Xray.cmd",
+            "data/zapret/v2/general.bat", "data/zapret/v2/general (SIMPLE FAKE).bat", "engine/Launch-Personal-Codex.cmd", "engine/Open-Codex-Desktop-via-Xray.cmd",
             "engine/Start-OpenAI-Proxy.cmd", "Uninstall-ProFix.cmd", "Uninstall-ProFix.ps1"];
         foreach (string file in required)
             if (payload.GetEntry(file) is null) throw new InvalidDataException($"В комплекте отсутствует {file}.");
@@ -141,14 +152,23 @@ internal static class InstallerEngine
         {
             using (process)
             {
-                string? runningPath;
-                try { runningPath = process.MainModule?.FileName; }
-                catch { runningPath = null; }
+                if (process.HasExited) continue;
+                string? runningPath = GetRunningPath(process.Id);
+                if (runningPath is null && process.HasExited) continue;
                 if (runningPath is null || runningPath.Equals(ChildPath(path, "ProFix.exe"), StringComparison.OrdinalIgnoreCase))
                     throw new IOException("Закройте ProFix через трей, затем повторите установку.");
             }
         }
         return path;
+    }
+
+    private static string? GetRunningPath(int processId)
+    {
+        using var handle = OpenProcess(QueryLimitedInformation, false, processId);
+        if (handle.IsInvalid) return null;
+        var path = new StringBuilder(32768);
+        int length = path.Capacity;
+        return QueryFullProcessImageName(handle, 0, path, ref length) ? path.ToString() : null;
     }
 
     private static void MakeSettings(string stage, string destination)

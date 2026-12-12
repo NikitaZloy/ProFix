@@ -126,6 +126,7 @@ public class ZapretConfigService
             return (configs, null);
         }
 
+        ZapretExtraDomains.EnsureSpotifyFor(zapretDir);
         onProgress?.Invoke("🚀 Начинаем полное тестирование конфигов...");
         bool youtubeWsActive = ZapretYoutubeWs.IsActive(zapretDir);
         if (youtubeWsActive) onProgress?.Invoke(YoutubeWsTestNote);
@@ -354,6 +355,7 @@ public class ZapretConfigService
             return (false, "Ошибка: скрипт test zapret.ps1 не найден");
         }
 
+        ZapretExtraDomains.EnsureSpotifyFor(zapretDir);
         onProgress?.Invoke("🚀 Начинаем тестирование конфига...");
         bool youtubeWsActive = ZapretYoutubeWs.IsActive(zapretDir);
         if (youtubeWsActive) onProgress?.Invoke(YoutubeWsTestNote);
@@ -673,6 +675,7 @@ public class ZapretConfigService
                 return false;
             }
 
+            ZapretExtraDomains.EnsureSpotifyFor(zapretDir);
             var args = generation == ZapretPaths.GenerationV2
                 ? await ParseConfigArgsV2Async(configPath, zapretDir)
                 : await ParseConfigArgsAsync(configPath, zapretDir, binPath);

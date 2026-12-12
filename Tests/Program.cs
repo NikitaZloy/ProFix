@@ -1,4 +1,5 @@
 using NetFix.Services;
+using System.Diagnostics;
 using System.Text.Json;
 
 void Check(bool ok, string message)
@@ -45,8 +46,11 @@ if (args.Length != 0)
     catch (InvalidDataException) { Console.WriteLine("PASS corrupt signature rejected"); }
     if (args.Length == 2)
     {
-        var release = UpdateService.NewerRelease(File.ReadAllText(args[1]), new Version("0.9.9"));
-        Check(release?.Size == file.Length && release.Version == current, "published release visible to older versions");
+        var binaryVersion = FileVersionInfo.GetVersionInfo(args[0]);
+        var expected = new Version(binaryVersion.FileMajorPart, binaryVersion.FileMinorPart, binaryVersion.FileBuildPart);
+        var installed = expected > current ? current : new Version("0.9.9");
+        var release = UpdateService.NewerRelease(File.ReadAllText(args[1]), installed);
+        Check(release?.Size == file.Length && release.Version == expected, "published release visible to older versions");
     }
 }
 namespace NetFix.Services { internal static class ServiceDebugLog { public static void Write(string area,string text) => Console.WriteLine(text); } }

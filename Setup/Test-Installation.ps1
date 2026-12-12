@@ -29,6 +29,26 @@ try {
     }
     $config = Get-Content -Raw -LiteralPath (Join-Path $destination 'data/zapret_configs_v2.json') | ConvertFrom-Json
     if ($config.CurrentConfig -ne 'general.bat' -or !(Test-Path -LiteralPath (Join-Path $destination 'data/zapret/v2/general.bat'))) {throw 'Bad default strategy'}
+    $spotifyDomains = Get-Content -LiteralPath (Join-Path $PSScriptRoot '../App/Assets/Spotify/zapret-domains.txt')
+    foreach ($relative in @('data/zapret', 'data/zapret/v2')) {
+        $strategyRoot = Join-Path $destination $relative
+        $userList = Get-Content -LiteralPath (Join-Path $strategyRoot 'lists/list-general-user.txt')
+        foreach ($domain in $spotifyDomains) {
+            if ($domain -notin $userList) { throw "Spotify domain missing for ${relative}: $domain" }
+        }
+        $strategies = @(Get-ChildItem -LiteralPath $strategyRoot -Filter 'general*.bat' -File)
+        if (!$strategies.Count) { throw "No strategies in $relative" }
+        foreach ($strategy in $strategies) {
+            $profiles = (Get-Content -Raw -LiteralPath $strategy.FullName) -split '--new\b'
+            $hasHttpsRule = $profiles | Where-Object {
+                $_ -match '--filter-tcp=[^\s]*\b443\b' -and (
+                    $_ -match '--hostlist="%LISTS%list-general-user\.txt"' -or
+                    $_ -notmatch '--(hostlist|ipset)(=|-domains=|-auto=)')
+            }
+            if (!$hasHttpsRule) { throw "Spotify HTTPS has no profile in ${relative}/$($strategy.Name)" }
+        }
+        "PASS Spotify host list and HTTPS profiles for $($strategies.Count) strategies in $relative"
+    }
     $manifest = Get-Content -LiteralPath (Join-Path $destination '.profix-files')
     if ($manifest -match '^(data[\\/]|.*xray-local.json)') {throw 'Uninstaller would remove user data'}
     # Inspect before Install expands component locations into absolute local paths.

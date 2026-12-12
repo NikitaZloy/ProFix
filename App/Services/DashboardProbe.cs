@@ -100,6 +100,20 @@ internal static class DashboardProbe
 
     private static bool IsSuccess(int? code) => code is >= 200 and < 400;
 
+    internal static async Task<string[]> CheckSpotifyAsync()
+    {
+        return await Task.WhenAll(
+            DescribeAsync("Плеер", "https://open.spotify.com/"),
+            DescribeAsync("Вход", "https://accounts.spotify.com/en/login"),
+            DescribeAsync("CDN аудио", "https://audio-ak-spotify-com.akamaized.net/")).ConfigureAwait(false);
+
+        static async Task<string> DescribeAsync(string name, string url)
+        {
+            var (code, _, error) = await RequestAsync(Direct, url, CancellationToken.None).ConfigureAwait(false);
+            return code.HasValue ? $"{name} · HTTP {code}" : $"{name} · {error}";
+        }
+    }
+
     private static async Task<(int? Code, int? Milliseconds, string Error)> RequestAsync(HttpClient client, string url, CancellationToken cancel)
     {
         var timer = Stopwatch.StartNew();

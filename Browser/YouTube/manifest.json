@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "YouTube для ProFix",
+  "version": "1.1.0",
+  "description": "Использует локальный канал YouTube в ProFix. Поддерживает SIMPLE FAKE и другие стратегии Zapret.",
+  "permissions": ["proxy"],
+  "incognito": "not_allowed",
+  "background": { "service_worker": "proxy.js" },
+  "action": { "default_title": "Включить YouTube для ProFix" }
+}

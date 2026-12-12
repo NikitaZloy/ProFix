@@ -176,6 +176,8 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        try { YouTubeBrowserProxy.Shutdown(); }
+        catch (Exception ex) { ServiceDebugLog.Write("youtube", ex.Message); }
         _pipeCts?.Cancel();
         try { _mutex?.ReleaseMutex(); } catch { }
         base.OnExit(e);

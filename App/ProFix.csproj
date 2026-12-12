@@ -12,9 +12,9 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationIcon>Assets\ProFix.ico</ApplicationIcon>
     <RollForward>LatestMajor</RollForward>
-    <Version>1.0.0</Version>
-    <AssemblyVersion>1.0.0.0</AssemblyVersion>
-    <FileVersion>1.0.0.0</FileVersion>
+    <Version>1.0.2</Version>
+    <AssemblyVersion>1.0.2.0</AssemblyVersion>
+    <FileVersion>1.0.2.0</FileVersion>
     <Copyright>© 2024-2026 rupleide</Copyright>
     <Product>ProFix by nikita zloy</Product>
     <Description>ProFix — Zapret, прокси Telegram и Codex</Description>
@@ -34,6 +34,9 @@
     <Compile Remove="Views\UpdateWindow.xaml.cs" />
     <Page Remove="Views\UpdateWindow.xaml" />
     <AssemblyMetadata Include="ProFixRepository" Value="$(ProFixRepository)" />
+    <EmbeddedResource Include="..\Browser\YouTube\manifest.json" LogicalName="ProFix.YouTubeBrowser.manifest.json" />
+    <EmbeddedResource Include="..\Browser\YouTube\proxy.js" LogicalName="ProFix.YouTubeBrowser.proxy.js" />
+    <EmbeddedResource Include="Assets\Spotify\zapret-domains.txt" LogicalName="ProFix.Spotify.zapret-domains.txt" />
     <Page Remove="Tools\**" />
     <None Remove="Tools\**" />
     <EmbeddedResource Remove="Tools\**" />

@@ -107,6 +107,7 @@ public class AppSettings
     public bool TgWsProxySilentStart { get; set; } = false;
     public bool AutostartApp { get; set; } = false;
     public bool AutoUpdates { get; set; } = true;
+    public bool YouTubeBrowserEnabled { get; set; }
     public bool ShowLongCheckDialog { get; set; }
     public bool ShowGameOfferDialog { get; set; } = false;
     public bool ShowDnsBrowserHint { get; set; } = true;
