@@ -19,6 +19,7 @@ internal static class UpdateService
     public static bool Configured => Repository is not null &&
         Regex.IsMatch(Repository, @"\A[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9][A-Za-z0-9._-]{0,99}\z");
     public static string ReleasesUrl => $"https://github.com/{Repository}/releases/latest";
+    internal static string? NewIssueUrl => Configured ? $"https://github.com/{Repository}/issues/new" : null;
 
     internal sealed record Release(Version Version, long Size, string Notes, bool ViaLocalXray = false);
     private const int LocalXrayPort = 18790;

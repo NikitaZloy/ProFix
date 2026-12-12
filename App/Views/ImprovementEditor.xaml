@@ -1,0 +1,84 @@
+<UserControl x:Class="NetFix.Views.ImprovementEditor"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+             FontFamily="{StaticResource FontText}" FontSize="13"
+             UseLayoutRounding="True" SnapsToDevicePixels="True">
+    <UserControl.Resources>
+        <Style x:Key="FieldLabel" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource BrushTextPrimary}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="EditorAction" TargetType="Button" BasedOn="{StaticResource OutlinePillButton}">
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="Padding" Value="11,5"/>
+            <Setter Property="Focusable" Value="True"/>
+            <Setter Property="FocusVisualStyle" Value="{DynamicResource DialogPillFocus}"/>
+            <Setter Property="shell:WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
+        </Style>
+    </UserControl.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel>
+            <TextBlock Text="Название" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+            <TextBox x:Name="IdeaTitle" Style="{StaticResource NfTextBox}"
+                     AutomationProperties.Name="Название" Tag="Например, история пинга за час"
+                     MaxLength="120" TextChanged="FieldsChanged"/>
+
+            <DockPanel Margin="0,12,0,6">
+                <Button DockPanel.Dock="Right" Style="{StaticResource EditorAction}" Content="Голосовой ввод"
+                        ToolTip="Поставить курсор в описание для диктовки Windows" Click="Voice_Click"/>
+                <TextBlock Text="Описание" Style="{StaticResource FieldLabel}"/>
+            </DockPanel>
+            <TextBox x:Name="IdeaDescription" Style="{StaticResource NfTextBox}" Height="112"
+                     AutomationProperties.Name="Описание" Tag="Что изменить и как это должно работать?"
+                     AcceptsReturn="True" MaxLength="6000" TextWrapping="Wrap" VerticalContentAlignment="Stretch"
+                     VerticalScrollBarVisibility="Auto" TextChanged="FieldsChanged"/>
+            <TextBlock x:Name="VoiceHint" Visibility="Collapsed" Foreground="{StaticResource BrushTextSecondary}"
+                       FontSize="12" Margin="2,6,0,0" TextWrapping="Wrap"
+                       Text="Нажми Win + H и говори. Windows напечатает текст в поле описания."/>
+
+            <Border CornerRadius="16" BorderBrush="{StaticResource BrushBorder}" BorderThickness="1"
+                    Background="{StaticResource BrushSurface}" Padding="12" Margin="0,12,0,0">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,7">
+                        <Viewbox Width="16" Height="16" Margin="0,0,7,0">
+                            <Path Data="{StaticResource LucideImage}" Width="24" Height="24"
+                                  Stroke="{StaticResource BrushTextSecondary}" StrokeThickness="2"
+                                  StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                        </Viewbox>
+                        <TextBlock Text="Скриншот" Style="{StaticResource FieldLabel}"/>
+                        <TextBlock Text="по желанию" Foreground="{StaticResource BrushTextSecondary}"
+                                   FontSize="12" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                    </StackPanel>
+                    <Image x:Name="ScreenshotPreview" MaxHeight="110" HorizontalAlignment="Left"
+                           Stretch="Uniform" Visibility="Collapsed" Margin="0,0,0,8"
+                           AutomationProperties.Name="Предпросмотр скриншота"/>
+                    <WrapPanel>
+                        <Button Style="{StaticResource EditorAction}" Content="Выбрать файл"
+                                Click="ChooseScreenshot_Click" Margin="0,0,6,3"/>
+                        <Button Style="{StaticResource EditorAction}" Content="Из буфера"
+                                Click="PasteScreenshot_Click" Margin="0,0,6,3"/>
+                        <Button x:Name="CopyScreenshotButton" Style="{StaticResource EditorAction}" Content="Копировать скриншот"
+                                Click="CopyScreenshot_Click" Visibility="Collapsed" Margin="0,0,6,3"/>
+                        <Button x:Name="RemoveScreenshotButton" Style="{StaticResource TextLinkButton}" Content="Убрать" Focusable="True"
+                                Click="RemoveScreenshot_Click" Visibility="Collapsed" Margin="0,0,0,3"/>
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <WrapPanel Margin="0,12,0,0">
+                <Button x:Name="CopyIdeaButton" Style="{StaticResource EditorAction}" Content="Скопировать текст"
+                        Click="CopyIdea_Click" Margin="0,0,6,4"/>
+                <Button x:Name="ExportIdeaButton" Style="{StaticResource EditorAction}" Content="Сохранить ZIP"
+                        Click="ExportIdea_Click" Margin="0,0,6,4"/>
+                <Button x:Name="OpenIssueButton" Style="{StaticResource TextLinkButton}" Content="Открыть GitHub Issues" Focusable="True"
+                        ToolTip="Открывает форму на GitHub. Текст и скриншот можно вставить вручную."
+                        Click="OpenIssue_Click" Margin="2,0,0,4"/>
+            </WrapPanel>
+            <TextBlock x:Name="EditorStatus" Text="Черновик хранится на этом ПК."
+                       Foreground="{StaticResource BrushTextSecondary}" FontSize="12" TextWrapping="Wrap"
+                       AutomationProperties.LiveSetting="Polite" Margin="2,4,0,0"/>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

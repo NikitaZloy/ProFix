@@ -23,7 +23,6 @@ public partial class App : Application
     {
         if (e.Args.FirstOrDefault() == "--apply-release")
         {
-            StartupUri = null;
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
             Shutdown(ReleaseInstaller.Apply(e.Args));
             return;
@@ -31,7 +30,6 @@ public partial class App : Application
         bool fullCleanup = e.Args.Contains(CleanupService.FullArgument);
         if (fullCleanup || e.Args.Contains(CleanupService.BasicArgument))
         {
-            StartupUri = null;
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
             CleanUpAndExit(fullCleanup);
             return;
@@ -81,6 +79,8 @@ public partial class App : Application
 
         base.OnStartup(e);
         StartPipeServer();
+        MainWindow = new MainWindow();
+        MainWindow.Show();
         if (e.Args.Contains("--restarted"))
             Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle,
                 new Action(() => { if (MainWindow is MainWindow { IsLoaded: true }) ReleaseInstaller.SignalReady(e.Args); }));
