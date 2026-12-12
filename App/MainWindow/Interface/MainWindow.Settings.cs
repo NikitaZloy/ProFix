@@ -508,7 +508,11 @@ public partial class MainWindow
         {
             UiLog($"Проверка релизов ProFix: {ex.Message}");
             AppendLog("Не удалось проверить обновления ProFix", "warn");
-            if (manual) ShowNotification("Не удалось проверить обновления", "Проверьте доступ к GitHub.", isError: true);
+            if (manual)
+                ShowDialogCard("Не удалось проверить обновления",
+                    "GitHub не ответил. Откройте страницу релизов в браузере и скачайте установщик, если страница доступна.",
+                    "LucideDownload", DialogTone.Normal, "Открыть GitHub",
+                    () => OpenUrl(UpdateService.ReleasesUrl), "Закрыть", width: 440);
         }
         finally
         {

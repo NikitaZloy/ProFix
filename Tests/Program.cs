@@ -14,6 +14,15 @@ string Feed(string tag = "v1.0.1", bool draft = false, bool prerelease = false, 
         new {name = "ProFix.exe.sig", size = sig, state = "uploaded"} } });
 Check(UpdateService.Configured && UpdateService.ReleasesUrl == "https://github.com/NikitaZloy/ProFix/releases/latest", "release repository");
 Check(UpdateService.NewerRelease(Feed(), current)?.Version == new Version("1.0.1"), "new stable version");
+Check(UpdateService.VersionFromReleaseLocation(new Uri("/NikitaZloy/ProFix/releases/tag/v1.0.3", UriKind.Relative))
+    == new Version("1.0.3"), "stable tag from GitHub release page");
+foreach (string location in new[] {
+    "https://example.com/NikitaZloy/ProFix/releases/tag/v1.0.3",
+    "https://github.com/NikitaZloy/Other/releases/tag/v1.0.3",
+    "http://github.com/NikitaZloy/ProFix/releases/tag/v1.0.3",
+    "https://github.com/NikitaZloy/ProFix/releases/tag/v1.0.3-beta"
+})
+    Check(UpdateService.VersionFromReleaseLocation(new Uri(location)) is null, $"unexpected release location rejected: {location}");
 foreach (string feed in new[] {Feed("v1.0.0"), Feed("v0.9.9"), Feed("v1.2.3-beta"), Feed("v1.0.0.1"),
     Feed(draft:true), Feed(prerelease:true), Feed(sig:0), Feed(size:0), Feed(size:UpdateService.MaxBytes+1), Feed().Replace(".sig",".bad")})
     if (UpdateService.NewerRelease(feed,current) != null) throw new Exception("Unsafe release accepted");
@@ -34,7 +43,13 @@ try
     Check(File.ReadAllText(app)=="second" && File.ReadAllText(settings)=="test", "rollback after failed startup and untouched settings");
 }
 finally { dir.Delete(true); }
-if (args.Length != 0)
+if (args is ["--live-xray"])
+{
+    System.Net.Http.HttpClient.DefaultProxy = new System.Net.WebProxy();
+    var release = await UpdateService.CheckAsync();
+    Check(release?.ViaLocalXray == true && release.Version > current, "live check falls back to running Xray with system proxy disabled");
+}
+else if (args.Length != 0)
 {
     byte[] sig = File.ReadAllBytes(args[0]+".sig");
     using var file = File.OpenRead(args[0]);

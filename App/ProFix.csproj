@@ -12,9 +12,9 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationIcon>Assets\ProFix.ico</ApplicationIcon>
     <RollForward>LatestMajor</RollForward>
-    <Version>1.0.2</Version>
-    <AssemblyVersion>1.0.2.0</AssemblyVersion>
-    <FileVersion>1.0.2.0</FileVersion>
+    <Version>1.0.3</Version>
+    <AssemblyVersion>1.0.3.0</AssemblyVersion>
+    <FileVersion>1.0.3.0</FileVersion>
     <Copyright>© 2024-2026 rupleide</Copyright>
     <Product>ProFix by nikita zloy</Product>
     <Description>ProFix — Zapret, прокси Telegram и Codex</Description>

@@ -1,4 +1,7 @@
+using System.Diagnostics;
+using System.Net;
 using System.Net.Http;
+using System.Net.NetworkInformation;
 using System.IO;
 using System.Security.Cryptography;
 using System.Reflection;
@@ -17,23 +20,131 @@ internal static class UpdateService
         Regex.IsMatch(Repository, @"\A[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9][A-Za-z0-9._-]{0,99}\z");
     public static string ReleasesUrl => $"https://github.com/{Repository}/releases/latest";
 
-    internal sealed record Release(Version Version, long Size, string Notes);
+    internal sealed record Release(Version Version, long Size, string Notes, bool ViaLocalXray = false);
+    private const int LocalXrayPort = 18790;
     internal const long MaxBytes = 250 * 1024 * 1024;
     internal const string PublicKey = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEcypW1n4iWDyVrilWsqfrBJ+E5RCEGfQ80CHCUOJvK1zCSRsCTFhBMP2RVmeEaV1hDuRVHgZMmvMjcaRhBqXvhA==";
 
     public static async Task<Release?> CheckAsync()
     {
         if (!Configured) return null;
-        using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })
+        var installed = Version.Parse(AppVersion.Current);
+        bool[] routes = LocalXrayIsListening() ? [false, true] : [false];
+        foreach (bool viaLocalXray in routes)
         {
-            Timeout = TimeSpan.FromSeconds(12), MaxResponseContentBufferSize = 1024 * 1024
+            try
+            {
+                using var http = CreateClient(viaLocalXray, followRedirects: false, TimeSpan.FromSeconds(15), 1024 * 1024);
+                using var response = await http.GetAsync($"https://api.github.com/repos/{Repository}/releases/latest");
+                if (response.StatusCode == HttpStatusCode.NotFound) return null;
+                response.EnsureSuccessStatusCode();
+                var release = NewerRelease(await response.Content.ReadAsStringAsync(), installed);
+                return release is null ? null : release with { ViaLocalXray = viaLocalXray };
+            }
+            catch (Exception ex) when (IsNetworkFailure(ex) || ex is JsonException)
+            {
+                ServiceDebugLog.Write("update", $"GitHub API ({RouteName(viaLocalXray)}): {ex.Message}");
+            }
+        }
+
+        Exception? lastFailure = null;
+        foreach (bool viaLocalXray in routes)
+        {
+            try
+            {
+                return await CheckReleasePageAsync(installed, viaLocalXray);
+            }
+            catch (Exception ex) when (IsNetworkFailure(ex))
+            {
+                lastFailure = ex;
+                ServiceDebugLog.Write("update", $"Страница релизов GitHub ({RouteName(viaLocalXray)}): {ex.Message}");
+            }
+        }
+        throw new HttpRequestException("GitHub не ответил на проверку обновлений.", lastFailure);
+    }
+
+    private static async Task<Release?> CheckReleasePageAsync(Version installed, bool viaLocalXray)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(18));
+        using var page = CreateClient(viaLocalXray, followRedirects: false, TimeSpan.FromSeconds(18), 1024);
+        using var response = await page.GetAsync(ReleasesUrl, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+        if (response.StatusCode == HttpStatusCode.NotFound) return null;
+        if ((int)response.StatusCode is < 300 or >= 400)
+            throw new HttpRequestException($"Неожиданный ответ GitHub HTTP {(int)response.StatusCode}.");
+        var location = response.Headers.Location;
+        var version = VersionFromReleaseLocation(location);
+        if (version is null) throw new HttpRequestException("GitHub не вернул адрес стабильного релиза.");
+        if (version <= installed) return null;
+
+        var url = AssetUrl(version);
+        using var assets = CreateClient(viaLocalXray, followRedirects: true, TimeSpan.FromSeconds(18), 1024);
+        var sizes = await Task.WhenAll(AssetLengthAsync(assets, url, timeout.Token),
+            AssetLengthAsync(assets, url + ".sig", timeout.Token));
+        return sizes[0] is > 0 and <= MaxBytes && sizes[1] == 64
+            ? new Release(version, sizes[0]!.Value, "", viaLocalXray) : null;
+    }
+
+    internal static Version? VersionFromReleaseLocation(Uri? location)
+    {
+        if (location is null) return null;
+        var uri = new Uri(new Uri(ReleasesUrl), location);
+        var prefix = $"/{Repository}/releases/tag/";
+        if (uri.Scheme != Uri.UriSchemeHttps || uri.Host != "github.com" || !uri.IsDefaultPort ||
+            uri.UserInfo.Length > 0 || !uri.AbsolutePath.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return null;
+        return ParseStableTag(uri.AbsolutePath[prefix.Length..]);
+    }
+
+    private static Version? ParseStableTag(string? tag)
+    {
+        if (tag is null || !tag.StartsWith('v') || !Version.TryParse(tag[1..], out var version) ||
+            version.Build < 0 || version.Revision >= 0 || tag != $"v{version}") return null;
+        return version;
+    }
+
+    private static async Task<long?> AssetLengthAsync(HttpClient client, string url, CancellationToken token)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Head, url);
+        using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token);
+        response.EnsureSuccessStatusCode();
+        return response.Content.Headers.ContentLength;
+    }
+
+    private static string AssetUrl(Version version) => $"https://github.com/{Repository}/releases/download/v{version}/ProFix.exe";
+    private static string RouteName(bool viaLocalXray) => viaLocalXray ? "локальный Xray" : "системное подключение";
+
+    private static bool IsNetworkFailure(Exception ex) =>
+        ex is HttpRequestException or HttpIOException or OperationCanceledException;
+
+    private static bool LocalXrayIsListening()
+    {
+        var processes = Process.GetProcessesByName("xraycore");
+        try
+        {
+            return processes.Length > 0 && IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners()
+                .Any(ep => ep.Port == LocalXrayPort && IPAddress.IsLoopback(ep.Address));
+        }
+        catch (NetworkInformationException) { return false; }
+        finally
+        {
+            foreach (var process in processes) process.Dispose();
+        }
+    }
+
+    private static HttpClient CreateClient(bool viaLocalXray, bool followRedirects, TimeSpan timeout, long maxBuffer)
+    {
+        var handler = new HttpClientHandler
+        {
+            AllowAutoRedirect = followRedirects,
+            MaxAutomaticRedirections = 4,
+            UseCookies = false
+        };
+        if (viaLocalXray) handler.Proxy = new WebProxy(IPAddress.Loopback.ToString(), LocalXrayPort);
+        var http = new HttpClient(handler)
+        {
+            Timeout = timeout, MaxResponseContentBufferSize = maxBuffer
         };
         http.DefaultRequestHeaders.UserAgent.ParseAdd($"ProFix/{AppVersion.Current}");
-        using var response = await http.GetAsync($"https://api.github.com/repos/{Repository}/releases/latest");
-        if (response.StatusCode == System.Net.HttpStatusCode.NotFound) return null;
-        response.EnsureSuccessStatusCode();
-        var json = await response.Content.ReadAsStringAsync();
-        return NewerRelease(json, Version.Parse(AppVersion.Current));
+        return http;
     }
 
     internal static Release? NewerRelease(string json, Version installed)
@@ -41,10 +152,8 @@ internal static class UpdateService
         using var doc = JsonDocument.Parse(json);
         var release = doc.RootElement;
         if (release.GetProperty("draft").GetBoolean() || release.GetProperty("prerelease").GetBoolean()) return null;
-        var tag = release.GetProperty("tag_name").GetString()?.TrimStart('v', 'V');
-        if (!Version.TryParse(tag, out var version) || version.Build < 0 || version.Revision >= 0 || version <= installed)
-            return null;
-        if (release.GetProperty("tag_name").GetString() != $"v{version}") return null;
+        var version = ParseStableTag(release.GetProperty("tag_name").GetString());
+        if (version is null || version <= installed) return null;
         var assets = release.GetProperty("assets").EnumerateArray()
             .Where(a => a.GetProperty("state").GetString() == "uploaded")
             .ToDictionary(a => a.GetProperty("name").GetString()!, a => a.GetProperty("size").GetInt64());
@@ -67,13 +176,25 @@ internal static class UpdateService
     {
         if (!Configured || release.Version <= Version.Parse(AppVersion.Current) ||
             release.Size is not (> 0 and <= MaxBytes)) throw new InvalidDataException();
-        var url = $"https://github.com/{Repository}/releases/download/v{release.Version}/ProFix.exe";
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
         timeout.CancelAfter(TimeSpan.FromMinutes(10));
         var ct = timeout.Token;
-        using var http = new HttpClient(new HttpClientHandler { MaxAutomaticRedirections = 4, UseCookies = false })
-            { MaxResponseContentBufferSize = 1024, Timeout = TimeSpan.FromSeconds(45) };
-        http.DefaultRequestHeaders.UserAgent.ParseAdd($"ProFix/{AppVersion.Current}");
+        try
+        {
+            await DownloadUsingAsync(release, progress, ct);
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested && IsNetworkFailure(ex) &&
+            (release.ViaLocalXray || LocalXrayIsListening()))
+        {
+            ServiceDebugLog.Write("update", $"Загрузка ({RouteName(release.ViaLocalXray)}): {ex.Message}");
+            await DownloadUsingAsync(release with { ViaLocalXray = !release.ViaLocalXray }, progress, ct);
+        }
+    }
+
+    private static async Task DownloadUsingAsync(Release release, IProgress<int> progress, CancellationToken ct)
+    {
+        var url = AssetUrl(release.Version);
+        using var http = CreateClient(release.ViaLocalXray, followRedirects: true, TimeSpan.FromSeconds(45), 1024);
         byte[] sig = await http.GetByteArrayAsync(url + ".sig", ct);
         if (sig.Length != 64) throw new InvalidDataException("Неверная подпись обновления.");
         using var response = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
