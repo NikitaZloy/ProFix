@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Remove="Advisor/**/*.cs"/>
     <AssemblyMetadata Include="ProFixRepository" Value="NikitaZloy/ProFix" />
     <Compile Include="../App/Services/UpdateService.cs" />
     <Compile Include="../App/Services/ReleaseInstaller.cs" />

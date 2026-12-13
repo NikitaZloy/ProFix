@@ -47,6 +47,7 @@ public partial class MainWindow
         StopJournal();
         BuildDiagFixes();
         DiagHomeScreen.Visibility = Visibility.Visible;
+        DiagAdvisorScreen.Visibility = Visibility.Collapsed;
         DiagConnectionScreen.Visibility = Visibility.Collapsed;
         DiagAvailabilityScreen.Visibility = Visibility.Collapsed;
         DiagJournalScreen.Visibility = Visibility.Collapsed;
@@ -143,6 +144,22 @@ public partial class MainWindow
         return button;
     }
 
+    private void OpenAdvisor_Click(object sender, RoutedEventArgs e)
+    {
+        DiagAdvisorScreen.Content ??= new Views.NetworkAssistant
+        {
+            Back = () => ShowDiagScreen(DiagHomeScreen),
+            IsBusy = () => IsBypassBusy || IsZapretSwitching || _configWindow?.IsVisible == true || ZapretSwitchService.IsSwitching,
+            Strategies = test =>
+            {
+                if (RefuseWhileBypassBusy() || IsZapretSwitching) return;
+                if (test) TestConfigsBtn_Click(this, new RoutedEventArgs());
+                else SelectConfigBtn_Click(this, new RoutedEventArgs());
+            }
+        };
+        ShowDiagScreen(DiagAdvisorScreen);
+    }
+
     private void ShowDiagScreen(FrameworkElement screen)
     {
         if (screen != DiagConnectionScreen)
@@ -150,6 +167,7 @@ public partial class MainWindow
         if (screen != DiagJournalScreen)
             StopJournal();
         DiagJournalScreen.Visibility = screen == DiagJournalScreen ? Visibility.Visible : Visibility.Collapsed;
+        DiagAdvisorScreen.Visibility = screen == DiagAdvisorScreen ? Visibility.Visible : Visibility.Collapsed;
         DiagHomeScreen.Visibility = screen == DiagHomeScreen ? Visibility.Visible : Visibility.Collapsed;
         DiagConnectionScreen.Visibility = screen == DiagConnectionScreen ? Visibility.Visible : Visibility.Collapsed;
         DiagAvailabilityScreen.Visibility = screen == DiagAvailabilityScreen ? Visibility.Visible : Visibility.Collapsed;

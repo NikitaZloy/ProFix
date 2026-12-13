@@ -126,8 +126,8 @@ public partial class MainWindow
         string result = Path.Combine(ProFixPaths.Engine, $"codex-{request}.exit");
         string log = Path.Combine(ProFixPaths.Engine, $"codex-{request}.log");
         string status = Path.ChangeExtension(result, ".status");
-        UserLauncher.OpenCommandInUserSession(ProFixPaths.Engine, $"/d /c Launch-Personal-Codex.cmd {request}");
         AppendLog("Codex: проверяю локальный Xray и запущенное приложение.", "info");
+        await UserLauncher.OpenCommandInUserSessionAsync(ProFixPaths.Engine, $"/d /c Launch-Personal-Codex.cmd {request}");
 
         var deadline = DateTime.UtcNow.AddMinutes(4);
         string phase = "";
@@ -135,7 +135,7 @@ public partial class MainWindow
         {
             while (!File.Exists(result) && DateTime.UtcNow < deadline)
             {
-                string current = ReadCodexPhase(status);
+                string current = await ReadCodexPhaseAsync(status);
                 if (current.Length > 0 && current != phase)
                 {
                     phase = current;
@@ -152,7 +152,7 @@ public partial class MainWindow
             string code = (await File.ReadAllTextAsync(result)).Trim();
             if (code == "0")
             {
-                string finalPhase = ReadCodexPhase(status);
+                string finalPhase = await ReadCodexPhaseAsync(status);
                 AppendLog(finalPhase == "already"
                     ? "Codex уже был запущен через Xray (порт 18790)."
                     : "Настольный Codex запущен через Xray (порт 18790).", "ok");
@@ -171,9 +171,9 @@ public partial class MainWindow
         }
     }
 
-    private static string ReadCodexPhase(string path)
+    private static async Task<string> ReadCodexPhaseAsync(string path)
     {
-        try { return File.ReadAllText(path).Trim(); }
+        try { return File.Exists(path) ? (await File.ReadAllTextAsync(path)).Trim() : ""; }
         catch (IOException) { return ""; }
     }
 }

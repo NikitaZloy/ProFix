@@ -12,7 +12,8 @@ namespace NetFix.Controls;
 public sealed class NewYearLayer : FrameworkElement
 {
     private const double MaxDelta = 0.05;
-    private static readonly TimeSpan FrameInterval = TimeSpan.FromMilliseconds(16);
+    private static readonly TimeSpan FrameInterval = TimeSpan.FromMilliseconds(1000d / 30);
+    private long _winterFrameSlot = -1;
     private const double FadeSeconds = 0.6;
     private const double GarlandDropSeconds = 0.9;
     private const double GarlandDropHeight = 34;
@@ -455,13 +456,14 @@ public sealed class NewYearLayer : FrameworkElement
 
     private System.Windows.Threading.DispatcherTimer CreateFrameTimer()
     {
-        var timer = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Render) { Interval = FrameInterval };
+        var timer = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Background) { Interval = FrameInterval };
         timer.Tick += OnFrame;
         return timer;
     }
 
     private void OnFrame(object? sender, EventArgs e)
     {
+        if (_smoothFrames && !FrameGate.IsDue(e, ref _winterFrameSlot)) return;
         long now = Stopwatch.GetTimestamp();
         double elapsed = (now - _lastTimestamp) / (double)Stopwatch.Frequency;
         _lastTimestamp = now;

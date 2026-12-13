@@ -54,6 +54,20 @@ public static class UserLauncher
     internal static void OpenCommandInUserSession(string directory, string arguments) =>
         OpenThroughDesktopShell(Path.Combine(Environment.SystemDirectory, "cmd.exe"), directory, arguments, 0);
 
+    // Explorer's COM call can block while another desktop app is starting.
+    internal static Task OpenCommandInUserSessionAsync(string directory, string arguments)
+    {
+        var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var worker = new Thread(() =>
+        {
+            try { OpenCommandInUserSession(directory, arguments); completion.SetResult(); }
+            catch (Exception ex) { completion.SetException(ex); }
+        }) { IsBackground = true, Name = "ProFix desktop launcher" };
+        worker.SetApartmentState(ApartmentState.STA);
+        worker.Start();
+        return completion.Task;
+    }
+
     private static void OpenThroughDesktopShell(string target, string directory, string commandArguments = "", int show = ShowNormal)
     {
         var type = Type.GetTypeFromCLSID(ShellWindowsClassId, throwOnError: true)!;

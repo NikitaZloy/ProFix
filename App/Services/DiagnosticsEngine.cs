@@ -291,12 +291,25 @@ public static class DiagnosticsEngine
         var status = new AppStatus();
         try
         {
-            var names = Process.GetProcesses()
-                .Select(p => { try { return p.ProcessName.ToLower(); } catch { return ""; } })
-                .Where(n => n.Length > 0).ToList();
+            var processes = Process.GetProcesses();
+            var names = new List<string>(processes.Length);
+            foreach (var process in processes)
+            {
+                using (process)
+                {
+                    try { names.Add(process.ProcessName.ToLowerInvariant()); }
+                    catch (Exception) { /* Process exited during enumeration. */ }
+                }
+            }
 
-            string Match(string key) =>
-                names.FirstOrDefault(n => AppSignatures[key].Any(s => n.Contains(s))) ?? "";
+            string Match(string key)
+            {
+                var signatures = AppSignatures[key];
+                foreach (string name in names)
+                    foreach (string signature in signatures)
+                        if (name.Contains(signature, StringComparison.Ordinal)) return name;
+                return "";
+            }
 
             var tg = Match("telegram"); if (tg != "") { status.TelegramRunning = true; status.TelegramProcName = tg; }
             var dc = Match("discord");  if (dc != "") { status.DiscordRunning = true;  status.DiscordProcName = dc; }

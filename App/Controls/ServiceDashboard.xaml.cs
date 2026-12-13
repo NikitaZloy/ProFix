@@ -29,6 +29,7 @@ public partial class ServiceDashboard : UserControl
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(2) };
     private CancellationTokenSource? _check;
     private bool _sampling;
+    private long _lastCheck;
 
     public ServiceDashboard()
     {
@@ -49,7 +50,8 @@ public partial class ServiceDashboard : UserControl
         }
         if (_timer.IsEnabled) return;
         _timer.Start();
-        await Task.WhenAll(TickAsync(), CheckAsync());
+        bool fresh = _lastCheck != 0 && Stopwatch.GetElapsedTime(_lastCheck) < TimeSpan.FromSeconds(20);
+        await Task.WhenAll(TickAsync(), fresh ? Task.CompletedTask : CheckAsync());
     }
 
     private void Stop()
@@ -74,6 +76,7 @@ public partial class ServiceDashboard : UserControl
             var results = await Task.Run(() => DashboardProbe.CheckAsync(request.Token), request.Token);
             if (request.IsCancellationRequested) return;
             RenderCards(results);
+            _lastCheck = Stopwatch.GetTimestamp();
             LastCheck.Text = $"Последняя проверка · {DateTime.Now:HH:mm:ss}";
         }
         catch (OperationCanceledException) when (request.IsCancellationRequested) { }

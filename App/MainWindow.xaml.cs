@@ -150,6 +150,11 @@ public partial class MainWindow : Window
     private string? _lastMonitorZapretFact;
     private string? _lastMonitorTgWsFact;
     private int _statusRequestCounter;
+    private int _refreshInProgress;
+    private int _refreshPending;
+    private StrategyLabel? _lastStrategyLabel;
+    private bool? _monitorTgRunning;
+    private bool? _monitorZapretRunning;
     private string? _lastZapretLabel;
     private int _monitorTickCount;
     private volatile bool _networkCheckRunning;
@@ -352,11 +357,11 @@ public partial class MainWindow : Window
         SizeChanged += OnSizeChanged;
         InitTray();
 
-        _auroraTimer = new DispatcherTimer(DispatcherPriority.Render);
+        _auroraTimer = new DispatcherTimer(DispatcherPriority.Background);
         _auroraTimer.Interval = TimeSpan.FromMilliseconds(33);
         _auroraTimer.Tick += (s, e) =>
         {
-            if (_settings.MaxPerformance || AuroraLayer.Visibility != Visibility.Visible)
+            if (_settings.MaxPerformance || !AuroraLayer.IsVisible || !IsActive || WindowState == WindowState.Minimized)
             {
                 _auroraTimer.Stop();
                 return;
@@ -369,6 +374,13 @@ public partial class MainWindow : Window
             UpdateBlob(AuroraRect1, 0, 0.50, 0.25, 0.15, 0.06, 0.56, 0.44, 0, 1.2, 0);
             UpdateBlob(AuroraRect2, 1, 0.0, 0.0, 0.10, 0.08, 1.30, 0.96, 2.1, 0.5, 0);
             UpdateBlob(AuroraRect3, 2, 1.0, 0.95, 0.09, 0.09, 1.10, 1.44, 4.2, 2.8, 0);
+        };
+        Activated += (_, _) => { if (!_settings.MaxPerformance && AuroraLayer.IsVisible) _auroraTimer.Start(); };
+        Deactivated += (_, _) => _auroraTimer.Stop();
+        AuroraLayer.IsVisibleChanged += (_, _) =>
+        {
+            if (IsActive && AuroraLayer.IsVisible && !_settings.MaxPerformance) _auroraTimer.Start();
+            else _auroraTimer.Stop();
         };
         _auroraTimer.Start();
 
@@ -1021,7 +1033,9 @@ public partial class MainWindow : Window
                     {
                         UiLog($"TgWsProxy: завершаю PID {p.Id}");
                         p.Kill(true);
-                        p.WaitForExit(3000);
+                        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+                        try { await p.WaitForExitAsync(timeout.Token); }
+                        catch (OperationCanceledException) when (timeout.IsCancellationRequested) { }
                     }
                     catch (Exception ex)
                     {
@@ -1032,10 +1046,14 @@ public partial class MainWindow : Window
                 }
 
                 var waitClock = Stopwatch.StartNew();
-                while (DiagnosticsEngine.CheckAppStatus().TgWsProxyRunning && waitClock.ElapsedMilliseconds < 3000)
+                bool stillRunning = await Task.Run(TgWsProxySettingsService.IsRunning);
+                while (stillRunning && waitClock.ElapsedMilliseconds < 3000)
+                {
                     await Task.Delay(200);
-                UiLog($"TgWsProxy: после остановки процесс {(DiagnosticsEngine.CheckAppStatus().TgWsProxyRunning ? "ВСЁ ЕЩЁ виден" : "исчез")} через {waitClock.ElapsedMilliseconds} мс");
-                if (DiagnosticsEngine.CheckAppStatus().TgWsProxyRunning)
+                    stillRunning = await Task.Run(TgWsProxySettingsService.IsRunning);
+                }
+                UiLog($"TgWsProxy: после остановки процесс {(stillRunning ? "ВСЁ ЕЩЁ виден" : "исчез")} через {waitClock.ElapsedMilliseconds} мс");
+                if (stillRunning)
                 {
                     SoundService.PlayFinal(success: false);
                     AppendLog("Не удалось остановить TgWsProxy", "warn");
@@ -1144,8 +1162,9 @@ public partial class MainWindow : Window
         return brush;
     }
 
-    private void ApplyZapretStatus(bool running, string source)
+    private void ApplyZapretStatus(bool running, string source, StrategyLabel? label = null)
     {
+        _monitorZapretRunning = running;
         var brush = running ? StatusRunningBrush : StatusStoppedBrush;
         ZapretDot.Fill = brush;
         ZapretDot2.Fill = running ? brush : ServicesStatusOffBrush;
@@ -1154,8 +1173,7 @@ public partial class MainWindow : Window
         LogStatusLabel("Zapret", ZapretStatusLbl.Text, source, ref _lastZapretLabel);
         ApplyToggleState(ZapretToggleBtn, ZapretToggleProgress,
             running ? ServiceToggleState.Running : ServiceToggleState.Stopped, source);
-                UpdateActiveConfigDisplay(running);
-        UpdateSelectedConfigDisplay();
+        UpdateSelectedConfigDisplay(label, running);
         if (running && !_servicesZapretRunning) _servicesError = false;
         if (running) SetRepairAttention(false);
         _servicesZapretRunning = running;
@@ -1164,6 +1182,7 @@ public partial class MainWindow : Window
 
     private void ApplyTgWsStatus(bool running, string source)
     {
+        _monitorTgRunning = running;
         var brush = running ? StatusRunningBrush : StatusStoppedBrush;
         TgWsDot.Fill = brush;
         TgWsDot2.Fill = running ? brush : ServicesStatusOffBrush;
@@ -3261,26 +3280,18 @@ public partial class MainWindow : Window
     }
 
 
-    private void UpdateSelectedConfigDisplay()
+    private void UpdateSelectedConfigDisplay(StrategyLabel? label = null, bool? running = null)
     {
-        UpdateStrategyCard();
-        var cache = ZapretConfigService.LoadCache();
-        string? fullConfigName = cache is not null && !string.IsNullOrEmpty(cache.CurrentConfig)
-            ? cache.GetDisplayName(cache.CurrentConfig)
-            : null;
-        SelectedConfigText.Text = fullConfigName is null ? "не выбрана" : ShortStrategyName(fullConfigName);
+        _lastStrategyLabel = label ?? ZapretConfigService.ReadLabel(null);
+        string? fullConfigName = _lastStrategyLabel.Name;
+        StrategyNameLbl.Text = SelectedConfigText.Text = fullConfigName is null ? "не выбрана" : ShortStrategyName(fullConfigName);
+        StrategyCard.ToolTip = fullConfigName;
         SelectConfigBtn.ToolTip = fullConfigName;
-    }
-
-    private void UpdateActiveConfigDisplay(bool zapretRunning)
-    {
-        var cache = ZapretConfigService.LoadCache();
-
-        if (zapretRunning && cache != null && !string.IsNullOrEmpty(cache.CurrentConfig))
+        if ((running ?? _servicesZapretRunning) && !string.IsNullOrEmpty(fullConfigName))
         {
             ActiveConfigText.Visibility = Visibility.Visible;
 
-            string configName = cache.GetDisplayName(cache.CurrentConfig);
+            string configName = fullConfigName;
             if (configName.Length > 25)
             {
                 configName = configName.Substring(0, 22) + "...";
@@ -4077,14 +4088,20 @@ public partial class MainWindow : Window
         RefreshNetworkStatus();
     }
 
-    private void RefreshServiceStatus()
+    private async void RefreshServiceStatus()
     {
-        int requestId = Interlocked.Increment(ref _statusRequestCounter);
-        Task.Run(() =>
+        if (Interlocked.Exchange(ref _refreshInProgress, 1) != 0)
         {
-            var st = DiagnosticsEngine.CheckAppStatus();
-
-            Dispatcher.Invoke(() =>
+            Interlocked.Exchange(ref _refreshPending, 1);
+            return;
+        }
+        int requestId = Interlocked.Increment(ref _statusRequestCounter);
+        try
+        {
+            var before = _lastStrategyLabel;
+            var (st, label) = await Task.Run(() =>
+                (DiagnosticsEngine.CheckAppStatus(), ZapretConfigService.ReadLabel(before))).ConfigureAwait(false);
+            await Dispatcher.InvokeAsync(() =>
             {
                 if (requestId < _lastAppliedStatusRequest)
                 {
@@ -4095,13 +4112,21 @@ public partial class MainWindow : Window
 
                 LogMonitorFact("Zapret", st.ZapretRunning ? $"winws запущен ({st.ZapretProcName})" : "winws не запущен", ref _lastMonitorZapretFact);
                 if (_zapretBusy == 0)
-                    ApplyZapretStatus(st.ZapretRunning, "таймер статуса");
+                {
+                    if (_monitorZapretRunning != st.ZapretRunning || _servicesZapretRunning != st.ZapretRunning)
+                        ApplyZapretStatus(st.ZapretRunning, "таймер статуса", _lastStrategyLabel == before ? label : _lastStrategyLabel);
+                    else if (_lastStrategyLabel == before && label != before)
+                        UpdateSelectedConfigDisplay(label, st.ZapretRunning);
+                }
                 else
                     UiLog($"Таймер статуса: Zapret не трогаю, идёт операция (busy={_zapretBusy}), факт: winws {(st.ZapretRunning ? "запущен" : "не запущен")}");
 
                 LogMonitorFact("TgWsProxy", st.TgWsProxyRunning ? $"запущен ({st.TgWsProxyProcName})" : "не запущен", ref _lastMonitorTgWsFact);
                 if (_tgWsBusy == 0)
-                    ApplyTgWsStatus(st.TgWsProxyRunning, "таймер статуса");
+                {
+                    if (_monitorTgRunning != st.TgWsProxyRunning || _servicesTgWsRunning != st.TgWsProxyRunning)
+                        ApplyTgWsStatus(st.TgWsProxyRunning, "таймер статуса");
+                }
                 else
                     UiLog($"Таймер статуса: TgWsProxy не трогаю, идёт операция (busy={_tgWsBusy}), факт: {(st.TgWsProxyRunning ? "запущен" : "не запущен")}");
 
@@ -4112,7 +4137,15 @@ public partial class MainWindow : Window
                     && !IsZapretSwitching && !IsTgWsSwitching;
                 if (idle) SyncButtonWithRunningServices(st);
             });
-        });
+        }
+        catch (OperationCanceledException) when (Dispatcher.HasShutdownStarted) { }
+        catch (Exception ex) { ServiceDebugLog.Write("monitor", ex.Message); }
+        finally
+        {
+            Interlocked.Exchange(ref _refreshInProgress, 0);
+            if (Interlocked.Exchange(ref _refreshPending, 0) != 0 && !Dispatcher.HasShutdownStarted)
+                Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(RefreshServiceStatus));
+        }
     }
 
     private const int NetworkFailuresToReport = 2;

@@ -438,6 +438,7 @@ public partial class ZapretConfigWindow
         }
 
         var status = config.IsFromMod ? Badge("Мод", ColorNeutral)
+            : config.TotalTests == 0 ? Badge("Без теста", ColorNeutral)
             : config.IsValid ? Badge("Работает", ColorWorking)
             : Badge("Частично", ColorPartial);
         status.HorizontalAlignment = HorizontalAlignment.Center;

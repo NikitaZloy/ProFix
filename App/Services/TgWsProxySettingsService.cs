@@ -90,7 +90,9 @@ public static class TgWsProxySettingsService
 
     public static bool IsRunning()
     {
-        if (System.Diagnostics.Process.GetProcessesByName("TgWsProxy").Length > 0) return true;
+        var processes = System.Diagnostics.Process.GetProcessesByName("TgWsProxy");
+        foreach (var process in processes) process.Dispose();
+        if (processes.Length > 0) return true;
         try
         {
             if (!System.Threading.Mutex.TryOpenExisting(SingleInstanceMutex, out var mutex)) return false;

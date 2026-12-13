@@ -2674,6 +2674,23 @@
                         </Grid>
                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="32,22,25,0" Padding="0,3,7,17">
                         <StackPanel>
+                            <Button Style="{StaticResource ServiceRowButton}" Height="Auto" Padding="0" Focusable="True" Margin="0,0,0,14" Click="OpenAdvisor_Click"
+                                    AutomationProperties.Name="Помощник ProFix. Проверить интернет и подобрать профиль" WindowChrome.IsHitTestVisibleInChrome="True">
+                                <Border CornerRadius="16" Background="#158B83F8" BorderBrush="#388B83F8" BorderThickness="1" Padding="16,12">
+                                    <DockPanel>
+                                        <Border DockPanel.Dock="Left" Width="42" Height="42" Background="#248B83F8" CornerRadius="13" Margin="0,0,13,0">
+                                            <Path Data="{StaticResource LucideBot}" Stroke="{DynamicResource BrushTextPrimary}" StrokeThickness="1.8"
+                                                  Width="24" Height="24" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                        </Border>
+                                        <Path DockPanel.Dock="Right" Data="{StaticResource LucideArrowRight}" Width="24" Height="24"
+                                              Stroke="{DynamicResource BrushTextPrimary}" StrokeThickness="1.8" StrokeLineJoin="Round"/>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="Помощник ProFix" FontFamily="{StaticResource FontAccent}" Foreground="{DynamicResource BrushTextPrimary}" FontSize="16" FontWeight="SemiBold"/>
+                                            <TextBlock Text="Проверить интернет, разобраться в проблеме и подобрать профиль Zapret" Foreground="{DynamicResource BrushTextSecondary}" FontSize="12.5" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                            </Button>
                             <controls:ServiceDashboard Margin="0,0,0,18"/>
                             <TextBlock Text="ВЫБЕРИТЕ ПРОВЕРКУ" FontFamily="{StaticResource FontText}" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource BrushTextSecondary}" Margin="8,0,0,7"/>
                             <UniformGrid x:Name="DiagTilesHost" Columns="3" Margin="-5,0,-5,0"/>
@@ -2685,6 +2702,7 @@
                         </ScrollViewer>
                     </Grid>
 
+                    <ContentControl x:Name="DiagAdvisorScreen" Visibility="Collapsed" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
                     <Grid x:Name="DiagConnectionScreen" Visibility="Collapsed">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>

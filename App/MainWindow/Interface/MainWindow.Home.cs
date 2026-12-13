@@ -550,15 +550,7 @@ public partial class MainWindow
         }
     }
 
-    private void UpdateStrategyCard()
-    {
-        var cache = ZapretConfigService.LoadCache();
-        string? fullName = cache is not null && !string.IsNullOrEmpty(cache.CurrentConfig)
-            ? cache.GetDisplayName(cache.CurrentConfig)
-            : null;
-        StrategyNameLbl.Text = fullName is null ? "не выбрана" : ShortStrategyName(fullName);
-        StrategyCard.ToolTip = fullName;
-    }
+    private void UpdateStrategyCard() => UpdateSelectedConfigDisplay();
 
     private static readonly System.Text.RegularExpressions.Regex GeneralStrategyRegex =
         new(@"^general\s*\((?<inner>.+)\)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);

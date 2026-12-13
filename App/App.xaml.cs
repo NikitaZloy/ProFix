@@ -13,7 +13,7 @@ namespace NetFix;
 
 public partial class App : Application
 {
-    private const int MaxAnimationFrameRate = 240;
+    private const int MaxAnimationFrameRate = 60;
     private const string MutexName = "ProFix_NikitaZloy_SingleInstance_Mutex";
     private const string PipeName = "ProFix_NikitaZloy_SingleInstance_Pipe";
     private static Mutex? _mutex;

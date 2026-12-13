@@ -11,6 +11,8 @@ using NetFix.Models;
 
 namespace NetFix.Services;
 
+internal sealed record StrategyLabel(string FilePath, long Length, DateTime Written, string? Name);
+
 public class ZapretConfigService
 {
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<int, Process> RunningTestProcesses = new();
@@ -74,6 +76,26 @@ public class ZapretConfigService
         else if (result.IsPartiallyUsable) cache.PartialConfigs.Add(result);
 
         SaveCache(cache);
+    }
+
+    internal static StrategyLabel ReadLabel(StrategyLabel? previous)
+    {
+        string path = CacheFile;
+        try
+        {
+            var file = new FileInfo(path);
+            if (!file.Exists) return new(path, 0, default, null);
+            if (previous?.FilePath == path && previous.Length == file.Length && previous.Written == file.LastWriteTimeUtc)
+                return previous;
+            var cache = JsonSerializer.Deserialize<ZapretConfigCache>(File.ReadAllText(path));
+            string? name = string.IsNullOrEmpty(cache?.CurrentConfig) ? null : cache.GetDisplayName(cache.CurrentConfig);
+            return new(path, file.Length, file.LastWriteTimeUtc, name);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or NullReferenceException)
+        {
+            // A concurrent save may not have completed. Retry on the next poll.
+            return previous?.FilePath == path ? previous : new(path, -1, default, null);
+        }
     }
 
     public static ZapretConfigCache? LoadCache()
